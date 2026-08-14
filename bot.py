@@ -342,8 +342,8 @@ async def download_set(update, context, set_name):
                     header + f"<code>{bar}</code>", parse_mode=ParseMode.HTML
                 )
 
-        # 分卷打包：单卷控制在 ~45MB，避免超 50MB 上传上限
-        CHUNK_LIMIT = 45 * 1024 * 1024
+        # 分卷打包：单卷控制在 ~15MB，慢速/代理网络下避免上传断开（45MB 实测会 WriteTimeout/服务器断开）
+        CHUNK_LIMIT = 15 * 1024 * 1024
         chunks = []
         current = []
         current_size = 0
