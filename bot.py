@@ -219,7 +219,10 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ---------- callback ----------
 async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    await query.answer()
+    try:
+        await query.answer()
+    except Exception:
+        logger.warning("answer_callback_query 失败（可能网络超时），继续处理")
     data = query.data
     reply = query.message.reply_to_message
 
@@ -354,17 +357,23 @@ async def download_set(update, context, set_name):
 
 
 async def post_init(application):
-    me = await application.bot.get_me()
-    logger.info(f"Bot 连接成功：@{me.username} (id={me.id})，开始轮询...")
+    try:
+        me = await application.bot.get_me()
+        logger.info(f"Bot 连接成功：@{me.username} (id={me.id})，开始轮询...")
+    except Exception as e:
+        logger.warning(f"get_me 失败（可能网络抖动）：{e}")
     # 设置 Telegram 左下角命令菜单
-    await application.bot.set_my_commands([
-        BotCommand("start", "开始使用"),
-        BotCommand("command_list", "命令列表"),
-        BotCommand("about", "关于"),
-        BotCommand("faq", "常见问题"),
-        BotCommand("changelog", "更新记录"),
-        BotCommand("privacy", "隐私声明"),
-    ])
+    try:
+        await application.bot.set_my_commands([
+            BotCommand("start", "开始使用"),
+            BotCommand("command_list", "命令列表"),
+            BotCommand("about", "关于"),
+            BotCommand("faq", "常见问题"),
+            BotCommand("changelog", "更新记录"),
+            BotCommand("privacy", "隐私声明"),
+        ])
+    except Exception as e:
+        logger.warning(f"set_my_commands 失败（可能网络抖动）：{e}")
 
 
 def main():
@@ -377,7 +386,16 @@ def main():
     # httpx 的 INFO 日志会打印含 token 的完整请求 URL，降级避免泄露
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logger.info("Telegram 贴图转换 bot 启动中...")
-    app = Application.builder().token(BOT_TOKEN).post_init(post_init).build()
+    app = (
+        Application.builder()
+        .token(BOT_TOKEN)
+        .connect_timeout(30)
+        .read_timeout(30)
+        .write_timeout(30)
+        .pool_timeout(10)
+        .post_init(post_init)
+        .build()
+    )
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", start))
     app.add_handler(CommandHandler("command_list", command_list))
