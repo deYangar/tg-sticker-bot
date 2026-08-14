@@ -67,18 +67,15 @@ def esc(s: str) -> str:
 
 
 def progress_bar(cur: int, total: int):
-    """复刻原作者的文本进度条（5 档）。"""
-    if cur == 1:
-        return f"[=>                  ]\n       {cur} of {total}"
-    if cur == int(0.25 * total):
-        return f"[====>               ]\n       {cur} of {total}"
-    if cur == int(0.5 * total):
-        return f"[=========>          ]\n       {cur} of {total}"
-    if cur == int(0.75 * total):
-        return f"[==============>     ]\n       {cur} of {total}"
-    if cur == total:
-        return f"[====================]\n       {cur} of {total}"
-    return None
+    """动态文本进度条：20 格，每 5% 更新一次。"""
+    if total <= 0:
+        return None
+    step = max(1, total // 20)  # 每 5% 对应的张数
+    if cur != total and cur % step != 0:
+        return None
+    filled = min(20, int(cur / total * 20))
+    bar = "[" + "=" * filled + " " * (20 - filled) + "]"
+    return f"{bar}\n       {cur} of {total}"
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
