@@ -83,15 +83,16 @@ def progress_bar(cur: int, total: int):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "Hi! I'm <b>tg-sticker-bot</b>! Please:\n"
-        "• Send a Telegram <b>sticker set link</b> to download the whole set.\n"
-        "• Send a Telegram <b>sticker</b> to download it or its whole set.\n"
-        "• Send a <b>GIF</b> to convert and download.\n"
-        "• Tap /command_list to check all available commands.\n\n"
-        "你好! 欢迎使用贴图转换BOT! 请：\n"
-        "• 发送 Telegram <b>贴图包链接</b>来下载整个贴图包。\n"
-        "• 发送 <b>贴图</b>来下载这张贴图或整个贴图包。\n"
-        "• 发送 <b>GIF</b> 来转换并下载。\n"
+        "Hi! I'm <b>tg-sticker-bot</b>! 一个 Telegram 贴图下载/转换机器人。\n\n"
+        "<b>它能做什么？/ It can do:</b>\n"
+        "• 下载 Telegram 贴图包（整包或单张）\n"
+        "• 转换贴图格式：静态 webp → png、动画 tgs → gif、视频 webm → gif\n"
+        "• 转换 GIF\n"
+        "• 超大贴图包自动分卷\n\n"
+        "<b>怎么用？/ Please:</b>\n"
+        "• 发送 Telegram 贴图包链接来下载整个贴图包。\n"
+        "• 发送贴图来下载这张贴图或整个贴图包。\n"
+        "• 发送 GIF 来转换并下载。\n"
         "• 发送 /command_list 查看所有可用命令。",
         parse_mode=ParseMode.HTML,
     )
