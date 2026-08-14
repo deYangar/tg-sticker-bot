@@ -161,6 +161,10 @@ async def quit_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Bye. /start")
 
 
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logger.error("处理 update 时发生异常", exc_info=context.error)
+
+
 # ---------- 发贴图 → 选择 ----------
 async def handle_sticker(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = InlineKeyboardMarkup([
@@ -231,12 +235,21 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if data == "dl_single":
+        if reply is None or reply.sticker is None:
+            await query.message.reply_text("原贴图消息已失效，请重新发送贴图。")
+            return
         await download_single(update, context, reply.sticker)
     elif data == "dl_whole":
+        if reply is None:
+            await query.message.reply_text("原消息已失效，请重新发送链接。")
+            return
         if reply.sticker:
             set_name = reply.sticker.set_name
         else:
             set_name = parse_set_name(reply.text)
+        if not set_name:
+            await query.message.reply_text("无法解析贴图包名，请重新发送。")
+            return
         await download_set(update, context, set_name)
 
 
@@ -410,6 +423,7 @@ def main():
     app.add_handler(MessageHandler(filters.ANIMATION, handle_animation))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     app.add_handler(CallbackQueryHandler(handle_callback))
+    app.add_error_handler(error_handler)
     app.run_polling()
 
 
