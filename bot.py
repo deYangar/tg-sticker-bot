@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, BotCommand
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, BotCommand, ReplyParameters
 from telegram.constants import ChatAction, ParseMode
 from telegram.ext import (
     Application,
@@ -186,6 +186,7 @@ async def handle_sticker(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "You can download this sticker or the whole sticker set, please select below.\n"
         "您可以下载这张贴图，或者它所属的整个贴图包，请选择：",
         reply_markup=keyboard,
+        reply_parameters=ReplyParameters(message_id=update.message.message_id),
     )
 
 
@@ -229,6 +230,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "You can download this sticker set. Press Yes to continue.\n"
         "您可以下载这个贴图包，按 Yes 继续。",
         reply_markup=keyboard,
+        reply_parameters=ReplyParameters(message_id=update.message.message_id),
     )
 
 
