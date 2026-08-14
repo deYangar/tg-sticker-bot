@@ -1,0 +1,7 @@
+services:
+  tg-sticker-bot:
+    build: .
+    container_name: tg-sticker-bot
+    restart: unless-stopped
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
