@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, BotCommand
 from telegram.constants import ChatAction, ParseMode
 from telegram.ext import (
     Application,
@@ -27,6 +27,9 @@ from telegram.ext import (
 )
 
 import convert
+
+BOT_VERSION = "1.0.0"
+GITHUB_URL = "https://github.com/deYangar/tg-sticker-bot"
 
 logger = logging.getLogger(__name__)
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
@@ -80,9 +83,81 @@ def progress_bar(cur: int, total: int):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "发贴图包链接（https://t.me/addstickers/XXX）、贴图或 GIF，我会帮你下载并转换。\n"
-        "Send me a sticker set link, a sticker, or a GIF."
+        "Hi! I'm <b>tg-sticker-bot</b>! Please:\n"
+        "• Send a Telegram <b>sticker set link</b> to download the whole set.\n"
+        "• Send a Telegram <b>sticker</b> to download it or its whole set.\n"
+        "• Send a <b>GIF</b> to convert and download.\n"
+        "• Tap /command_list to check all available commands.\n\n"
+        "你好! 欢迎使用贴图转换BOT! 请：\n"
+        "• 发送 Telegram <b>贴图包链接</b>来下载整个贴图包。\n"
+        "• 发送 <b>贴图</b>来下载这张贴图或整个贴图包。\n"
+        "• 发送 <b>GIF</b> 来转换并下载。\n"
+        "• 发送 /command_list 查看所有可用命令。",
+        parse_mode=ParseMode.HTML,
     )
+
+
+async def command_list(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "<b>可用命令 / Available commands</b>\n\n"
+        "<b>/download</b>  下载 Telegram 贴图包（直接发送链接或贴图即可，无需命令）\n"
+        "<b>/faq</b>  常见问题\n"
+        "<b>/about</b>  关于\n"
+        "<b>/changelog</b>  更新记录\n"
+        "<b>/privacy</b>  隐私声明",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "<b>如果喜欢这个 bot，欢迎在 GitHub 给项目点个 Star！</b>\n"
+        f"{GITHUB_URL}\n\n"
+        "本 bot 为免费提供的自由软件，基于 GPLv3 许可发布，无任何保修。\n\n"
+        "感谢 <a href=\"https://github.com/star-39/moe-sticker-bot\">star-39/moe-sticker-bot</a> 的原版贡献。\n\n"
+        "<b>请发送 /start 开始使用</b>\n\n"
+        f"版本: {BOT_VERSION}",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def faq(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "<b>Q: 我卡住了，无法退出？</b>\n"
+        "A: 请发送 /quit 中断。\n\n"
+        "<b>Q: 支持哪些贴图格式？</b>\n"
+        "A: 静态 webp → png，动画 tgs → gif，视频 webm → gif。\n\n"
+        "<b>Q: 贴图包超过 50MB 怎么办？</b>\n"
+        "A: 会自动分卷打包，分多个 zip 发回。",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def changelog(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "<b>更新记录 / Changelog</b>\n\n"
+        "<b>v1.0.0</b>\n"
+        "- 支持 Telegram 贴图包下载（整包 + 单张）\n"
+        "- 支持 webp / tgs / webm 三种格式转换\n"
+        "- 支持 GIF 转换下载\n"
+        "- 超大贴图包自动分卷",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def privacy(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "<b>隐私声明 / Privacy Notice:</b>\n\n"
+        "本 bot 不存储或分析您的任何使用情况或行为。\n"
+        "本 bot 不采集或存储任何用户信息。\n"
+        "转换过程在临时目录中完成，处理完即清理。\n\n"
+        f"本 bot 为自由开放源代码软件：{GITHUB_URL}",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def quit_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Bye. /start")
 
 
 # ---------- 发贴图 → 选择 ----------
@@ -267,6 +342,15 @@ async def download_set(update, context, set_name):
 async def post_init(application):
     me = await application.bot.get_me()
     logger.info(f"Bot 连接成功：@{me.username} (id={me.id})，开始轮询...")
+    # 设置 Telegram 左下角命令菜单
+    await application.bot.set_my_commands([
+        BotCommand("start", "开始使用"),
+        BotCommand("command_list", "命令列表"),
+        BotCommand("about", "关于"),
+        BotCommand("faq", "常见问题"),
+        BotCommand("changelog", "更新记录"),
+        BotCommand("privacy", "隐私声明"),
+    ])
 
 
 def main():
@@ -282,6 +366,14 @@ def main():
     app = Application.builder().token(BOT_TOKEN).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", start))
+    app.add_handler(CommandHandler("command_list", command_list))
+    app.add_handler(CommandHandler("about", about))
+    app.add_handler(CommandHandler("faq", faq))
+    app.add_handler(CommandHandler("changelog", changelog))
+    app.add_handler(CommandHandler("privacy", privacy))
+    app.add_handler(CommandHandler("quit", quit_cmd))
+    app.add_handler(CommandHandler("cancel", quit_cmd))
+    app.add_handler(CommandHandler("exit", quit_cmd))
     app.add_handler(MessageHandler(filters.Sticker.ALL, handle_sticker))
     app.add_handler(MessageHandler(filters.ANIMATION, handle_animation))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
