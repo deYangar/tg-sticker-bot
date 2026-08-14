@@ -178,6 +178,7 @@ async def handle_sticker(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_animation(update: Update, context: ContextTypes.DEFAULT_TYPE):
     animation = update.message.animation
     await update.message.reply_text("Downloading, please wait...\n正在下载, 请稍等...")
+    await update.message.reply_chat_action(ChatAction.UPLOAD_DOCUMENT)
 
     tmpdir = Path(tempfile.mkdtemp(prefix="msb_"))
     try:
@@ -236,6 +237,16 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await download_set(update, context, set_name)
 
 
+async def _keep_action(bot, chat_id, action):
+    """持续发送 chat action（每 4 秒刷新，约 5 秒过期），直到任务被取消。"""
+    try:
+        while True:
+            await bot.send_chat_action(chat_id, action)
+            await asyncio.sleep(4)
+    except asyncio.CancelledError:
+        pass
+
+
 # ---------- 单张贴图下载 ----------
 async def download_single(update, context, sticker):
     chat_id = update.effective_chat.id
@@ -285,6 +296,7 @@ async def download_set(update, context, set_name):
     )
 
     tmpdir = Path(tempfile.mkdtemp(prefix="msb_"))
+    action_task = asyncio.create_task(_keep_action(context.bot, chat_id, ChatAction.UPLOAD_DOCUMENT))
     try:
         converted = []
         for i, sticker in enumerate(ss.stickers, 1):
@@ -337,6 +349,7 @@ async def download_set(update, context, set_name):
         logger.exception("download_set failed")
         await context.bot.send_message(chat_id, f"处理失败：{e}")
     finally:
+        action_task.cancel()
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
