@@ -101,7 +101,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def command_list(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "<b>可用命令 / Available commands</b>\n\n"
-        "<b>/download</b>  下载 Telegram 贴图包（直接发送链接或贴图即可，无需命令）\n"
+        "<b>/download</b>  下载贴图\n"
         "<b>/faq</b>  常见问题\n"
         "<b>/about</b>  关于\n"
         "<b>/changelog</b>  更新记录\n"
@@ -161,6 +161,17 @@ async def quit_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Bye. /start")
 
 
+async def download_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "请发送想要下载的贴图，或贴图包的分享链接（https://t.me/addstickers/XXX）。\n"
+        "Please send a sticker you want to download, or its share link."
+    )
+
+
+async def handle_unsupported(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("暂不支持图片/视频/文档，请发送贴图、GIF 或贴图包链接。")
+
+
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     logger.error("处理 update 时发生异常", exc_info=context.error)
 
@@ -205,6 +216,7 @@ async def handle_animation(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
     if "t.me" not in text:
+        await update.message.reply_text("请发送 Telegram 贴图包链接（如 https://t.me/addstickers/XXX）。")
         return
     set_name = parse_set_name(text)
     if not set_name:
@@ -379,6 +391,7 @@ async def post_init(application):
     try:
         await application.bot.set_my_commands([
             BotCommand("start", "开始使用"),
+            BotCommand("download", "下载贴图"),
             BotCommand("command_list", "命令列表"),
             BotCommand("about", "关于"),
             BotCommand("faq", "常见问题"),
@@ -419,8 +432,10 @@ def main():
     app.add_handler(CommandHandler("quit", quit_cmd))
     app.add_handler(CommandHandler("cancel", quit_cmd))
     app.add_handler(CommandHandler("exit", quit_cmd))
+    app.add_handler(CommandHandler("download", download_cmd))
     app.add_handler(MessageHandler(filters.Sticker.ALL, handle_sticker))
     app.add_handler(MessageHandler(filters.ANIMATION, handle_animation))
+    app.add_handler(MessageHandler(filters.PHOTO | filters.VIDEO | filters.Document.ALL, handle_unsupported))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     app.add_handler(CallbackQueryHandler(handle_callback))
     app.add_error_handler(error_handler)
