@@ -369,7 +369,15 @@ async def download_set(update, context, set_name):
 
         await progress_msg.edit_text(header + "Uploading...", parse_mode=ParseMode.HTML)
         for zip_path in zip_paths:
-            await context.bot.send_document(chat_id, document=zip_path, filename=zip_path.name)
+            for attempt in range(3):
+                try:
+                    await context.bot.send_document(chat_id, document=zip_path, filename=zip_path.name)
+                    break
+                except Exception as e:
+                    logger.warning(f"发送 {zip_path.name} 失败（第 {attempt + 1} 次）：{e}")
+                    if attempt == 2:
+                        raise
+                    await asyncio.sleep(5)
 
         await progress_msg.edit_text(header + "success! /start", parse_mode=ParseMode.HTML)
     except Exception as e:
@@ -415,8 +423,8 @@ def main():
         Application.builder()
         .token(BOT_TOKEN)
         .connect_timeout(30)
-        .read_timeout(30)
-        .write_timeout(30)
+        .read_timeout(120)
+        .write_timeout(300)
         .pool_timeout(10)
         .post_init(post_init)
         .build()
