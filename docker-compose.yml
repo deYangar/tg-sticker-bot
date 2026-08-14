@@ -5,3 +5,4 @@ services:
     restart: unless-stopped
     environment:
       - BOT_TOKEN=${BOT_TOKEN}
+      - TZ=Asia/Shanghai
