@@ -367,8 +367,13 @@ async def download_set(update, context, set_name):
                     zf.write(fpath, arcname=fpath.name)
             zip_paths.append(zip_path)
 
-        await progress_msg.edit_text(header + "Uploading...", parse_mode=ParseMode.HTML)
-        for zip_path in zip_paths:
+        for idx, zip_path in enumerate(zip_paths, 1):
+            size_mb = zip_path.stat().st_size / 1024 / 1024
+            if len(zip_paths) > 1:
+                upload_text = f"Uploading... ({idx}/{len(zip_paths)}, {size_mb:.1f}MB)"
+            else:
+                upload_text = f"Uploading... ({size_mb:.1f}MB)"
+            await progress_msg.edit_text(header + upload_text, parse_mode=ParseMode.HTML)
             for attempt in range(3):
                 try:
                     await context.bot.send_document(chat_id, document=zip_path, filename=zip_path.name)
