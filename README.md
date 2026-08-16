@@ -11,6 +11,12 @@ Telegram 贴图下载/转换 Bot（精简版）。发送贴图包链接、贴图
   - 静态 webp → png
   - 动画 tgs → gif
   - 视频 webm → gif
+- ⚡ **并行下载 + 并行转换**，整包下载速度 3~5 倍提升
+- 📦 ZIP 内包含 `original/`（原始格式）+ `converted/`（转换后格式）
+- 🔄 自动重试 + FloodWait 退避，网络抖动不怕断
+- 📊 分阶段进度条（下载 / 转换 / 打包 / 上传）
+- 🖼️ 贴图包先发缩略图预览
+- 🔌 支持 Local Bot API Server，进一步提升速度
 
 ## 致谢
 
@@ -36,7 +42,13 @@ cp .env.example .env
 # 编辑 .env，填入 BOT_TOKEN=你的token
 ```
 
-3. 构建并启动：
+3. （可选）配置 Local Bot API Server 以提升速度，在 `.env` 中设置：
+
+```
+LOCAL_API_URL=http://127.0.0.1:8081
+```
+
+4. 构建并启动：
 
 ```bash
 docker compose up -d --build

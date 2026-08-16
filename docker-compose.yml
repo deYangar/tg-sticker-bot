@@ -5,4 +5,5 @@ services:
     restart: unless-stopped
     environment:
       - BOT_TOKEN=${BOT_TOKEN}
+      - LOCAL_API_URL=${LOCAL_API_URL:-}
       - TZ=Asia/Shanghai
